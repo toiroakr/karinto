@@ -22,7 +22,7 @@
     "@karinto/shell-ts-adapter": "file:./shell-ts-adapter"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^1.0.0",
+    "@changesets/changelog-github": "^2.0.0",
     "@changesets/cli": "^3.0.1"
   }
 }
