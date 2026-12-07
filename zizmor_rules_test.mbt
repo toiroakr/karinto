@@ -1636,6 +1636,24 @@ test "undocumented-permissions: permissions block has no comment" {
 }
 
 ///|
+test "unsafe-checkout: a push workflow may check out its own revision" {
+  let yaml =
+    #|name: Checkout
+    #|on: push
+    #|jobs:
+    #|  checkout:
+    #|    runs-on: ubuntu-latest
+    #|    steps:
+    #|      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    #|        with:
+    #|          persist-credentials: false
+  let hits = @karinto.lint(yaml).diagnostics.filter(fn(d) {
+    d.rule == "unsafe-checkout"
+  })
+  assert_eq(hits.length(), 0)
+}
+
+///|
 test "unpinned-images: container image uses a floating tag" {
   let yaml =
     #|on: push

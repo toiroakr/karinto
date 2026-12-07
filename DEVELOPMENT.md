@@ -113,10 +113,9 @@ zizmor / ghalint / karinto-original / Dependabot v2 schema), upstream
 origins, category, severity, implementation status, and which file kinds it
 applies to.
 
-Of 94 catalogued rules, 82 are implemented; 4 are `Planned` — scaffolded as
-`#skip(...)`-attributed test cases in the per-source `*_rules_test.mbt`
-files (each ships fixture YAML and expected JSON so the behavioural spec
-is in place, ready to be filled in); 8 are marked `NotPlanned` —
+Of 95 catalogued rules, 82 are implemented and 5 are `Planned`. Planned
+rules have fixture tests in the per-source `*_rules_test.mbt` files and may
+have partial implementations. The remaining 8 are marked `NotPlanned` —
 deliberately out of scope and carry no fixture. The full per-rule
 rationale lives in [`rules_catalog.md`](rules_catalog.md).
 
@@ -646,8 +645,7 @@ fixtures/upstream/
 
 Pins (binary version + fixture tag) live in `mise.toml`. The CI installs
 the binaries via [mise](https://mise.jdx.dev/) (`aqua:` backend for
-actionlint + ghalint, `ubi:` backend for zizmor since it isn't in the aqua
-standard registry). Locally:
+actionlint and ghalint, `github:` backend for zizmor). Locally:
 
 ```sh
 mise install
@@ -662,7 +660,7 @@ Always resolve the binaries through `mise which` (as above) — don't invoke a
 bare `zizmor` from `PATH`. If `zizmor` is also installed via an aqua proxy
 shim, that shim can hang on analysis runs in sandboxed / non-interactive
 shells (version/help still work, so it looks installed). `mise which zizmor`
-points at the real `ubi:`-installed binary. Also note the analysis flag is
+points at the real `github:`-installed binary. Also note the analysis flag is
 `--no-online-audits` (what `run-zizmor.mjs` passes), not `--offline`.
 
 ### How diffs are classified

@@ -7,11 +7,10 @@
 # is available.
 #
 # Backends:
-#   aqua:  uses the aqua-registry's per-package install recipe
-#   ubi:   downloads the matching asset from GitHub Releases directly
-# zizmor isn't in the aqua standard registry, so it goes through ubi.
+#   aqua:   uses the aqua-registry's per-package install recipe
+#   github: downloads the matching asset from GitHub Releases directly
 
 [tools]
 "aqua:rhysd/actionlint" = "1.7.12"
-"ubi:zizmorcore/zizmor" = "1.32.0"
+"github:zizmorcore/zizmor" = "1.33.1"
 "aqua:suzuki-shunsuke/ghalint" = "1.6.0"

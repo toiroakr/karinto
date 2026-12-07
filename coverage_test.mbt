@@ -37,8 +37,8 @@ fn tested_rule_ids() -> Array[String] {
      "secrets-inherit", "secrets-outside-env", "self-hosted-runner", "self-repository",
     // stale-action-refs: NotPlanned (GitHub API cost not worth informational signal).
      "superfluous-actions", "template-injection", "typosquat-uses", "undocumented-permissions",
-    "unpinned-images", "unpinned-tools", "unpinned-uses", "unredacted-secrets", "unsound-condition",
-    "unsound-contains", "unsound-ternary", "use-trusted-publishing",
+    "unpinned-images", "unpinned-tools", "unpinned-uses", "unredacted-secrets", "unsafe-checkout",
+    "unsound-condition", "unsound-contains", "unsound-ternary", "use-trusted-publishing",
     // ghalint family — fixtures live in ghalint_rules_test.mbt
      "job-permissions-required", "permissions-read-all-forbidden", "permissions-write-all-forbidden",
     "workflow-env-no-secrets", "job-env-no-secrets", "github-app-limit-repositories",
