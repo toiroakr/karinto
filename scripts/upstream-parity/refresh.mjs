@@ -32,7 +32,7 @@ const TOOLS = [
   },
   {
     name: "zizmor",
-    miseKey: "ubi:zizmorcore/zizmor",
+    miseKey: "github:zizmorcore/zizmor",
     repo: "zizmorcore/zizmor",
     // zizmor's snapshot/integration fixtures live under the workspace crate.
     vendor: [{ from: "crates/zizmor/tests", to: "tests" }],
