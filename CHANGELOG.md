@@ -1,5 +1,20 @@
 # karinto
 
+## 0.13.0
+
+### Minor Changes
+
+- [#183](https://github.com/toiroakr/karinto/pull/183) [`9a4f187`](https://github.com/toiroakr/karinto/commit/9a4f1875b07e6af3fd08cb80b840c7b12b4f59c9) Thanks [@github-actions](https://github.com/apps/github-actions)! - Match zizmor 1.33.1 audit behavior.
+  
+  - Add `unsafe-checkout` findings for checkout steps in workflows and composite actions that might bypass checkout protection.
+  - Treat explicit `none` permissions as self-explanatory for `undocumented-permissions`.
+  - Report expression-based `with:` values at the field so inline obfuscation ignores apply to the correct line.
+  - Check semver-specific Dependabot cooldowns and use the default only when it applies.
+
+### Patch Changes
+
+- [#184](https://github.com/toiroakr/karinto/pull/184) [`02ac0a0`](https://github.com/toiroakr/karinto/commit/02ac0a03b7dddbbee7bdbe99173325ac07dde8ea) Thanks [@renovate](https://github.com/apps/renovate)! - Track zizmor 1.33.1 (was 1.32.0).
+
 ## 0.12.1
 
 ### Patch Changes
