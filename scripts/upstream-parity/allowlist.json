@@ -1858,20 +1858,6 @@
       "reason": "Fixture carries `# zizmor: ignore[excessive-permissions]` on a `permissions:` entry. karinto reports excessive-permissions at the `permissions:` block (pos=None at the leaf), so its line-scoped inline-ignore cannot match the comment line; zizmor anchors a node-scoped ignore at the leaf. Known scoping-model divergence (line-scoped vs node-scoped inline ignores)."
     },
     {
-      "file": "fixtures/upstream/zizmor/tests/integration/test-data/dangerous-checkout.yml",
-      "expect": [
-        "extra:obfuscation"
-      ],
-      "reason": "The fixture suppresses obfuscation on the with mapping. zizmor applies the ignore to the mapping; karinto still reports the expression under its line-scoped ignore model."
-    },
-    {
-      "file": "fixtures/upstream/zizmor/tests/integration/test-data/undocumented-permissions/issue-2523-repro.yml",
-      "expect": [
-        "extra:undocumented-permissions"
-      ],
-      "reason": "zizmor 1.33 excludes explicit none permissions from this audit. karinto still reports undocumented permission blocks with this value."
-    },
-    {
       "file": "fixtures/upstream/zizmor/tests/integration/test-data/unsound-condition.yml",
       "expect": [
         "extra:obfuscation"

@@ -993,9 +993,9 @@ pub fn all_rule_specs() -> Array[RuleSpec] {
       ["zizmor:unsafe-checkout"],
       Security,
       Error,
-      Planned,
+      Implemented,
       true,
-      false,
+      true,
     ),
     spec(
       "unsound-condition",

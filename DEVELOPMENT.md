@@ -113,7 +113,7 @@ zizmor / ghalint / karinto-original / Dependabot v2 schema), upstream
 origins, category, severity, implementation status, and which file kinds it
 applies to.
 
-Of 95 catalogued rules, 82 are implemented and 5 are `Planned`. Planned
+Of 95 catalogued rules, 83 are implemented and 4 are `Planned`. Planned
 rules have fixture tests in the per-source `*_rules_test.mbt` files and may
 have partial implementations. The remaining 8 are marked `NotPlanned` —
 deliberately out of scope and carry no fixture. The full per-rule
