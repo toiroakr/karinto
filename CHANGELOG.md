@@ -5,7 +5,7 @@
 ### Minor Changes
 
 - [#183](https://github.com/toiroakr/karinto/pull/183) [`9a4f187`](https://github.com/toiroakr/karinto/commit/9a4f1875b07e6af3fd08cb80b840c7b12b4f59c9) Thanks [@github-actions](https://github.com/apps/github-actions)! - Match zizmor 1.33.1 audit behavior.
-  
+
   - Add `unsafe-checkout` findings for checkout steps in workflows and composite actions that might bypass checkout protection.
   - Treat explicit `none` permissions as self-explanatory for `undocumented-permissions`.
   - Report expression-based `with:` values at the field so inline obfuscation ignores apply to the correct line.
