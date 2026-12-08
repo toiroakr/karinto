@@ -987,6 +987,17 @@ pub fn all_rule_specs() -> Array[RuleSpec] {
       false,
     ),
     spec(
+      "unsafe-checkout",
+      "Unsafe source checkout",
+      Zizmor,
+      ["zizmor:unsafe-checkout"],
+      Security,
+      Error,
+      Implemented,
+      true,
+      true,
+    ),
+    spec(
       "unsound-condition",
       "Logically broken if:",
       Zizmor,

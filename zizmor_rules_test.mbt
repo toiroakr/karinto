@@ -527,6 +527,37 @@ test "dependabot-cooldown: dependabot.yml missing cooldown" {
 }
 
 ///|
+test "dependabot-cooldown: semver overrides leave default-days as a fallback" {
+  let yaml =
+    #|version: 2
+    #|updates:
+    #|  - package-ecosystem: npm
+    #|    directory: /app
+    #|    schedule: { interval: weekly }
+    #|    cooldown:
+    #|      semver-major-days: 7
+    #|      semver-minor-days: 7
+    #|      semver-patch-days: 7
+    #|  - package-ecosystem: npm
+    #|    directory: /lib
+    #|    schedule: { interval: weekly }
+    #|    cooldown:
+    #|      semver-minor-days: 2
+    #|  - package-ecosystem: github-actions
+    #|    directory: /
+    #|    schedule: { interval: weekly }
+    #|    cooldown:
+    #|      default-days: 7
+    #|      semver-patch-days: 2
+  let hits = @karinto.lint(yaml).diagnostics.filter(fn(d) {
+    d.rule == "dependabot-cooldown"
+  })
+  assert_eq(hits.map(fn(d) { d.message }), [
+    "insufficient semver-minor-days configured (less than 7)", "insufficient implicit default-days (less than 7)",
+  ])
+}
+
+///|
 /// zizmor 1.28.0 dropped the pedantic "`multi-ecosystem-group` cooldowns do
 /// not batch updates correctly" finding, so an entry that groups ecosystems
 /// but configures a sufficient cooldown must now be silent.
@@ -1633,6 +1664,88 @@ test "undocumented-permissions: permissions block has no comment" {
       },
     ],
   })
+}
+
+///|
+test "unsafe-checkout: a push workflow may check out its own revision" {
+  let yaml =
+    #|name: Checkout
+    #|on: push
+    #|jobs:
+    #|  checkout:
+    #|    runs-on: ubuntu-latest
+    #|    steps:
+    #|      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    #|        with:
+    #|          persist-credentials: false
+  let hits = @karinto.lint(yaml).diagnostics.filter(fn(d) {
+    d.rule == "unsafe-checkout"
+  })
+  assert_eq(hits.length(), 0)
+}
+
+///|
+test "unsafe-checkout: distinguishes enabled, disabled, and unknown checkout inputs" {
+  let yaml =
+    #|name: Checkout input validation
+    #|on: push
+    #|jobs:
+    #|  checkout:
+    #|    runs-on: ubuntu-latest
+    #|    steps:
+    #|      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    #|        with:
+    #|          allow-unsafe-pr-checkout: true
+    #|      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    #|        with:
+    #|          allow-unsafe-pr-checkout: 'false'
+    #|      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    #|        with: ${{ fromJSON('{}') }}
+  let hits = @karinto.lint(yaml).diagnostics.filter(fn(d) {
+    d.rule == "unsafe-checkout"
+  })
+  assert_eq(hits.length(), 2)
+  assert_true(hits[0].pos is Some({ line: 9, .. }))
+  assert_true(hits[1].pos is Some({ line: 14, .. }))
+}
+
+///|
+test "undocumented-permissions: excludes explicit none permissions from the count" {
+  let yaml =
+    #|on: push
+    #|permissions:
+    #|  contents: none
+    #|  actions: 'none'
+    #|  checks: "none"
+    #|  issues: write
+    #|jobs: {}
+  let hits = @karinto.lint(yaml).diagnostics.filter(fn(d) {
+    d.rule == "undocumented-permissions"
+  })
+  assert_eq(hits.length(), 1)
+  assert_eq(
+    hits[0].message,
+    "permissions block has 1 entry/entries without explanatory comments",
+  )
+}
+
+///|
+test "obfuscation: an ignore on an expression-valued with field only suppresses that step" {
+  let yaml =
+    #|on: push
+    #|jobs:
+    #|  build:
+    #|    runs-on: ubuntu-latest
+    #|    steps:
+    #|      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    #|        with: ${{ fromJSON('{}') }} # zizmor: ignore[obfuscation]
+    #|      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    #|        with: ${{ fromJSON('{}') }}
+  let hits = @karinto.lint(yaml).diagnostics.filter(fn(d) {
+    d.rule == "obfuscation"
+  })
+  assert_eq(hits.length(), 1)
+  assert_true(hits[0].pos is Some({ line: 9, .. }))
 }
 
 ///|

@@ -405,6 +405,14 @@ pub fn all_rules() -> Array[Rule] {
       on_step: no_step(),
     },
     Rule::{
+      id: "unsafe-checkout",
+      title: "Unsafe source checkout",
+      applies: workflow_or_action,
+      on_doc: no_doc(),
+      on_job: no_job(),
+      on_step: Some(check_unsafe_checkout),
+    },
+    Rule::{
       id: "unpinned-images",
       title: "Container image is not pinned by digest",
       applies: workflow_or_action,
@@ -1430,6 +1438,33 @@ fn check_checkout_persist_credentials(
       "uses",
     )
   }
+}
+
+///|
+fn check_unsafe_checkout(
+  ctx : WalkCtx,
+  step : StepInfo,
+  out : Array[Diagnostic],
+) -> Unit {
+  guard step.is_actions_checkout else { return }
+  let input = "allow-unsafe-pr-checkout"
+  let field = match step.with_ {
+    Some(w) if w.contains(input) && get_bool_field(w, input) != Some(false) =>
+      "with.\{input}"
+    None if step.raw.get("with") is Some(String(value)) &&
+      value.trim().has_prefix("${{") &&
+      value.trim().has_suffix("}}") => "with"
+    _ => return
+  }
+  add_diag_step_field(
+    out,
+    ctx,
+    "unsafe-checkout",
+    Error,
+    "actions/checkout can bypass its unsafe pull request checkout protection",
+    step,
+    field,
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -2688,51 +2723,87 @@ fn check_misfeature_step(
 // ---------------------------------------------------------------------------
 
 ///|
-/// Mirrors zizmor's `dependabot-cooldown`: each `updates:` entry is
-/// inspected independently and may produce one finding — either the
-/// explicit `default-days` is below the threshold, or the entry falls back
-/// to GitHub's implicit default cooldown (three days since zizmor 1.28.0),
-/// which is itself below it. Threshold matches upstream's default
-/// `days = 7`.
-///
-/// Upstream 1.28.0 dropped the pedantic "`multi-ecosystem-group` with an
-/// effective cooldown" finding, so karinto no longer emits it either, and
-/// promoted the remaining findings to `Warning` — matching upstream, where
-/// every arm of this audit is now a Medium/High-confidence `warning`.
 fn check_dependabot_cooldown(ctx : WalkCtx, out : Array[Diagnostic]) -> Unit {
-  let threshold = 7
-  // GitHub applies this cooldown when an update entry configures none of
-  // its own; below the threshold, so an entry without an explicit
-  // `default-days` still gets flagged — just with the implicit wording.
+  let threshold = 7L
+  let semver_keys = [
+    "semver-major-days", "semver-minor-days", "semver-patch-days",
+  ]
   let implicit_message = "insufficient implicit default-days (less than \{threshold})"
-  for um in ctx.updates {
-    let cooldown = um.get("cooldown")
-    match cooldown {
-      Some(@yaml.Yaml::Map(c)) => {
-        let dd = c.get("default-days")
-        let dd_int = match dd {
-          Some(@yaml.Yaml::Integer(n)) => Some(n)
-          Some(@yaml.Yaml::Real(d, repr=_)) => Some(d.to_int64())
-          _ => None
-        }
-        match dd_int {
-          None =>
-            add_diag(out, "dependabot-cooldown", Warning, implicit_message)
-          Some(n) =>
-            if n < threshold.to_int64() {
-              add_diag(
-                out,
-                "dependabot-cooldown",
-                Warning,
-                "insufficient default-days configured (less than \{threshold})",
-              )
-            }
+  for update in ctx.updates {
+    guard update.get("cooldown") is Some(@yaml.Yaml::Map(cooldown)) else {
+      add_diag(out, "dependabot-cooldown", Warning, implicit_message)
+      continue
+    }
+    let mut semver_overrides = 0
+    if supports_semver_cooldowns(update) {
+      for key in semver_keys {
+        if dependabot_cooldown_days(cooldown.get(key)) is Some(days) {
+          semver_overrides = semver_overrides + 1
+          if days < threshold {
+            add_diag(
+              out,
+              "dependabot-cooldown",
+              Warning,
+              "insufficient \{key} configured (less than \{threshold})",
+            )
+          }
         }
       }
-      // No `cooldown:` block at all (or a non-map one): the implicit
-      // default applies.
-      _ => add_diag(out, "dependabot-cooldown", Warning, implicit_message)
     }
+    if semver_overrides == semver_keys.length() {
+      continue
+    }
+    match dependabot_cooldown_days(cooldown.get("default-days")) {
+      None => add_diag(out, "dependabot-cooldown", Warning, implicit_message)
+      Some(days) if days < threshold =>
+        add_diag(
+          out,
+          "dependabot-cooldown",
+          Warning,
+          "insufficient default-days configured (less than \{threshold})",
+        )
+      _ => ()
+    }
+  }
+}
+
+///|
+fn dependabot_cooldown_days(value : @yaml.Yaml?) -> Int64? {
+  match value {
+    Some(@yaml.Yaml::Integer(n)) => Some(n)
+    Some(@yaml.Yaml::Real(d, repr=_)) => Some(d.to_int64())
+    _ => None
+  }
+}
+
+///|
+fn supports_semver_cooldowns(update : Map[String, @yaml.Yaml]) -> Bool {
+  match get_string_field(update, "package-ecosystem") {
+    Some(
+      "apm"
+      | "bun"
+      | "bundler"
+      | "cargo"
+      | "composer"
+      | "conda"
+      | "deno"
+      | "dotnet-sdk"
+      | "elm"
+      | "gomod"
+      | "gradle"
+      | "julia"
+      | "maven"
+      | "mix"
+      | "npm"
+      | "nuget"
+      | "pip"
+      | "pub"
+      | "rust-toolchain"
+      | "sbt"
+      | "swift"
+      | "uv"
+    ) => true
+    _ => false
   }
 }
 
@@ -3610,7 +3681,7 @@ fn step_has_static_false_if(step : StepInfo) -> Bool {
 
 ///|
 fn check_obfuscation(
-  _ctx : WalkCtx,
+  ctx : WalkCtx,
   step : StepInfo,
   out : Array[Diagnostic],
 ) -> Unit {
@@ -3643,11 +3714,14 @@ fn check_obfuscation(
     Some(String(s)) => {
       let t = s.trim(chars=" \t\r\n").to_owned()
       if t.has_prefix("${{") && t.has_suffix("}}") {
-        add_diag(
+        add_diag_step_field(
           out,
+          ctx,
           "obfuscation",
           Info,
           "use of an expression for `with:` prevents analysis",
+          step,
+          "with",
         )
       }
     }
@@ -7721,7 +7795,7 @@ fn build_line_job_map(lines : Array[String]) -> Array[String?] {
 ///
 /// Heuristics:
 ///   - `permissions: {}` (or any inline-flow value) — skip.
-///   - A block whose only entry is `contents: read` — skip (self-explanatory).
+///   - Entries with `none` permissions and `contents: read` are self-explanatory.
 ///   - Otherwise, every key:value line in the block must have a non-empty
 ///     trailing comment. An empty `#` does not count; any text after `#`
 ///     (including a `zizmor: ignore[...]` directive) does.
@@ -7794,20 +7868,11 @@ fn check_undocumented_permissions(
         entries.push((j, before_pound, comment_text(after_pound)))
         j = j + 1
       }
-      // An entry is "documented" if it has a non-empty trailing comment, or if
-      // it is the self-explanatory `contents: read`. Fire when any entry is
-      // undocumented. Empty block -> nothing to flag.
       if entries.length() > 0 {
         let mut uncommented = 0
         for e in entries {
           let (_, before, comment) = e
-          let kv = trim_ws(before)
-          // Accept YAML-quoted forms: `contents: "read"` and `contents: 'read'`
-          // are semantically identical to the self-explanatory `contents: read`.
-          let kv_is_contents_read = kv == "contents: read" ||
-            kv == "contents: \"read\"" ||
-            kv == "contents: 'read'"
-          if comment == "" && not(kv_is_contents_read) {
+          if comment == "" && !permission_is_self_explanatory(before) {
             uncommented = uncommented + 1
           }
         }
@@ -7827,6 +7892,17 @@ fn check_undocumented_permissions(
       continue
     }
     i = i + 1
+  }
+}
+
+///|
+fn permission_is_self_explanatory(entry : String) -> Bool {
+  guard index_of(entry, ":") is Some(colon) else { return false }
+  let key = trim_ws(entry[:colon].to_owned())
+  match trim_ws(entry[colon + 1:].to_owned()) {
+    "none" | "\"none\"" | "'none'" => true
+    "read" | "\"read\"" | "'read'" => key == "contents"
+    _ => false
   }
 }
 
